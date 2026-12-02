@@ -108,6 +108,7 @@ Model đoán "8" quá nhiều: 951 ảnh bị đoán là 8 nhưng chỉ 496 ản
 
 Demo: docs/demo/
 
+Link thử nghiệm:  https://anhtrungvatvavoiday18.ai.studio
 ## 6. Thử nghiệm thêm (tuỳ chọn)
 
 ## 7. Hạn chế và bước tiếp
