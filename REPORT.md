@@ -112,6 +112,63 @@ Link thử nghiệm:  https://anhtrungvatvavoiday18.ai.studio
 ## 6. Thử nghiệm thêm (tuỳ chọn)
 Đã có một số cải tiến nhỏ, như bổ sung "BatchNormalization=auto", nhưng accuracy có xu hướng giảm xuống
 
+Thử nghiệm thêm với GoogLeNet được kết quả như sau:
+
+- **Cấu hình (`trainning_googlenet.mlx`):** GoogLeNet với trọng số khởi tạo từ `matlab_model/GoogLeNet.mat`, lớp phân loại cuối đổi thành 10 class; Adam, learning rate 1e-4, 30 epoch, mini-batch 35, input 227 × 227 × 3, augmentation giống mục 3. SqueezeNet ở mục 3 dùng mini-batch 25.
+- **Dữ liệu:** cùng cách chia như trên (1730 ảnh train, 412 ảnh val), đo trên cùng 5000 ảnh test (Kaggle ASL digits, 500 ảnh mỗi chữ số), lấy class có xác suất cao nhất.
+- **Nguồn số liệu:** output MATLAB của `evaluateModel`; kết quả lưu ở `matlab_model/GoogLeNet/Test_Results.mat`.
+
+**Chỉ số tổng, so với SqueezeNet ở mục 4:**
+
+| Chỉ số (macro) | SqueezeNet | GoogLeNet | Chênh lệch |
+|---|---|---|---|
+| Accuracy | 0.8166 | **0.8730** | +0.0564 |
+| Precision | 0.8612 | **0.8948** | +0.0336 |
+| Recall | 0.8166 | **0.8730** | +0.0564 |
+| Specificity | 0.9796 | **0.9859** | +0.0063 |
+| F1-score | 0.8189 | **0.8762** | +0.0573 |
+
+GoogLeNet đúng 4365/5000 ảnh, nhiều hơn SqueezeNet 282 ảnh. Vì mỗi class có đúng 500 ảnh, macro và weighted bằng nhau.
+
+**Theo từng chữ số (GoogLeNet):**
+
+| Chữ số | Precision | Recall | Specificity | F1-score | Support | Recall của SqueezeNet |
+|---|---|---|---|---|---|---|
+| 0 | 0.9542 | 1.0000 | 0.9947 | 0.9766 | 500 | 1.0000 |
+| 1 | 0.9934 | 0.8980 | 0.9993 | 0.9433 | 500 | 0.9940 |
+| 2 | 0.8037 | 0.9500 | 0.9742 | 0.8708 | 500 | 0.6700 |
+| 3 | 0.8767 | 0.9240 | 0.9856 | 0.8997 | 500 | 0.8540 |
+| 4 | 0.9873 | 0.7780 | 0.9989 | 0.8702 | 500 | 0.7240 |
+| 5 | 1.0000 | 0.9080 | 1.0000 | 0.9518 | 500 | 0.9360 |
+| 6 | 0.6052 | 0.9380 | 0.9320 | 0.7357 | 500 | 0.7200 |
+| 7 | 0.9245 | 0.7840 | 0.9929 | 0.8485 | 500 | 0.5420 |
+| 8 | 0.9161 | 0.8300 | 0.9916 | 0.8709 | 500 | 0.9920 |
+| 9 | 0.8867 | 0.7200 | 0.9898 | 0.7947 | 500 | 0.7340 |
+
+**Confusion matrix (GoogLeNet; hàng = nhãn đúng, cột = dự đoán):**
+
+| Đúng \ Đoán | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | **500** | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 1 | 16 | **449** | 35 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2 | 0 | 3 | **475** | 6 | 0 | 0 | 9 | 7 | 0 | 0 |
+| 3 | 0 | 0 | 23 | **462** | 0 | 0 | 10 | 0 | 0 | 5 |
+| 4 | 0 | 0 | 0 | 0 | **389** | 0 | 101 | 0 | 0 | 10 |
+| 5 | 0 | 0 | 0 | 38 | 0 | **454** | 5 | 0 | 0 | 3 |
+| 6 | 0 | 0 | 17 | 2 | 0 | 0 | **469** | 2 | 0 | 10 |
+| 7 | 0 | 0 | 41 | 0 | 0 | 0 | 29 | **392** | 38 | 0 |
+| 8 | 1 | 0 | 0 | 14 | 0 | 0 | 29 | 23 | **415** | 18 |
+| 9 | 7 | 0 | 0 | 5 | 5 | 0 | 123 | 0 | 0 | **360** |
+
+**Nhận xét:**
+- Chỉ còn **chữ số 9 có recall dưới 0.75** (0.720), so với 5 chữ số ở SqueezeNet. Macro recall 0.8730 vẫn đạt mục tiêu ≥ 0.75.
+- Cải thiện mạnh nhất ở 2 (0.670 → 0.950), 7 (0.542 → 0.784) và 6 (0.720 → 0.938). Lỗi 7 → 8 giảm từ 225 còn 38 ảnh, lỗi 2 → 1 giảm từ 114 còn 3 ảnh.
+- Một số chữ số kém đi: 8 (0.992 → 0.830), 1 (0.994 → 0.898), 5 (0.936 → 0.908) và 9 (0.734 → 0.720).
+- Lỗi chuyển sang đoán thừa "6": 775 ảnh bị đoán là 6 nhưng chỉ 469 ảnh đúng (precision 0.6052). Nhiều nhất là 123 ảnh số 9 và 101 ảnh số 4.
+- GoogLeNet nặng hơn: file trọng số khoảng 24 MB so với 3.5 MB của SqueezeNet. App hiện vẫn dùng SqueezeNet.
+- Hai model được so sánh trên chính tập test. Nếu chọn model cho app dựa trên bảng này thì con số test không còn là phép đo độc lập, nên cần một tập test mới để đo lại.
+
+
 ## 7. Hạn chế và bước tiếp
 **App sẽ hỏng ở đâu ngoài đời:**
 - Bàn tay nghiêng nhiều, nền tối hoặc rối, hoặc quay mặt lòng bàn tay về camera: đây chính là các trường hợp làm recall của 2, 4, 6, 7, 9 rơi xuống 0.54–0.73 trên test.
