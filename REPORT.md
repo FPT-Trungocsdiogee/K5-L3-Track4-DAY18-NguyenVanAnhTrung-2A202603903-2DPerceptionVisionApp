@@ -110,6 +110,7 @@ Demo: docs/demo/
 
 Link thử nghiệm:  https://anhtrungvatvavoiday18.ai.studio
 ## 6. Thử nghiệm thêm (tuỳ chọn)
+Đã có một số cải tiến nhỏ, như bổ sung "BatchNormalization=auto", nhưng accuracy có xu hướng giảm xuống
 
 ## 7. Hạn chế và bước tiếp
 **App sẽ hỏng ở đâu ngoài đời:**
