@@ -4,14 +4,7 @@
 App chuyển số từ ngôn ngữ kí hiệu (chữ số 0–9 theo ASL, một bàn tay) thành chữ số trên màn hình, cho người bình thường muốn giao tiếp với người khiếm thính. Người dùng giơ tay trước webcam hoặc tải ảnh lên, app hiện chữ số đọc được. App dùng được khi **recall trung bình các class (macro recall) ≥ 0.75 trên dữ liệu chưa thấy**, và mỗi chữ số nên có recall ≥ 0.75 để không có số nào gần như không đọc được.
 
 ## 2. Dữ liệu (data card)
-Bố cục trong repo (số ảnh lấy từ `docs/training_log.md`):
-
-| Thư mục | Vai trò | Ảnh |
-|---|---|---|
-| `data/train/from_github/` | train (tải về) | 1650 |
-| `data/train/homemade/` | train (tự chụp) | 80 |
-| `data/val/` | validation (tải về) | 412 |
-| `data/test/` | test (tải về, chỉ dùng để đo) | 5000 |
+Link dataset được sử dụng: https://drive.google.com/file/d/1p4fxA0_MakxLnkdiqlZh7QHy9WTTAImb/view?usp=drive_link
 
 **Train / val: phần tải về.** Bộ [Sign Language Digits Dataset](https://github.com/ardamavi/Sign-Language-Digits-Dataset) của học sinh trường Ayrancı Anadolu (Ankara, Thổ Nhĩ Kỳ), do Zeynep Dikle và Arda Mavi thực hiện. Giấy phép Apache 2.0. Trích dẫn: Mavi, A. (2020), arXiv:2011.08927. Bộ có 2062 ảnh RGB 100 × 100, 10 class (chữ số 0–9), chụp từ 218 học sinh, bàn tay dựng đứng trên nền tường trắng; 3 ảnh class 7 có kích thước gốc 3024 × 3024 đã được đổi về 100 × 100. Nhãn là tên thư mục class do tác giả gán; mình không gán lại và chưa rà từng ảnh.
 
