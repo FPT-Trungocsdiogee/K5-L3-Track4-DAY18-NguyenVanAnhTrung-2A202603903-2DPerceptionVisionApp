@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đọc số ngôn ngữ kí hiệu (0–9)</title>
+  <meta name="description" content="Nhận diện chữ số ngôn ngữ kí hiệu Mỹ (0–9) bằng SqueezeNet train từ MATLAB với ổn định khung hình webcam và hỏi ý kiến thứ hai từ Gemini.">
+  <meta property="og:title" content="Đọc số ngôn ngữ kí hiệu (0–9)">
+  <meta property="og:description" content="Nhận diện chữ số ngôn ngữ kí hiệu Mỹ (0–9) bằng SqueezeNet train từ MATLAB với ổn định khung hình webcam và hỏi ý kiến thứ hai từ Gemini.">
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --border: #e2e5ec;
+      --ink: #111827;
+      --muted: #6b7280;
+      --accent: #ea580c;
+      --accent-soft: #fff7ed;
+      --accent-border: #fed7aa;
+      --ok: #15803d;
+      --ok-soft: #f0fdf4;
+      --bad: #b91c1c;
+      --bad-soft: #fef2f2;
+      --bar-bg: #eef0f4;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 18px;
+    }
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14.5px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      padding: 10px 18px;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 780px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+    .card-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
+    }
+
+    .media-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #0f172a;
+      border-radius: 8px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      color: #94a3b8;
+      font-size: 14px;
+    }
+    .media-box video,
+    .media-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .media-box video.mirrored {
+      transform: scaleX(-1);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      align-items: center;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover:not(:disabled) { background: #f3f4f6; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn.primary:hover:not(:disabled) { background: #c2410c; }
+
+    .stabilizer-card {
+      margin-bottom: 16px;
+    }
+    .digit-readout {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 4px 0 10px;
+      min-height: 44px;
+    }
+    .digit-readout.stable { color: var(--ok); }
+    .digit-readout.waiting { color: var(--accent); font-size: 22px; font-weight: 700; }
+
+    .votes {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .vote-pill {
+      min-width: 30px;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 6px;
+      background: var(--bar-bg);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-grid;
+      place-items: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .vote-pill.hit {
+      background: var(--ok-soft);
+      color: var(--ok);
+      border: 1px solid #bbf7d0;
+    }
+    .vote-pill.miss {
+      background: var(--bad-soft);
+      color: var(--bad);
+      border: 1px solid #fecaca;
+    }
+
+    .probs {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .prob-row {
+      display: grid;
+      grid-template-columns: 42px 1fr 56px;
+      gap: 10px;
+      align-items: center;
+      font-size: 14px;
+    }
+    .prob-class {
+      font-weight: 750;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 15px;
+    }
+    .prob-track {
+      height: 10px;
+      background: var(--bar-bg);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .prob-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 99px;
+      transition: width 0.15s ease;
+    }
+    .prob-row.top .prob-fill { background: var(--accent); }
+    .prob-row:not(.top) .prob-fill { background: #94a3b8; }
+    .prob-val {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      margin-top: 12px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .dropzone:hover,
+    .dropzone.drag {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--ink);
+    }
+
+    .samples {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .samples span {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .sample-btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 12px;
+      cursor: pointer;
+      color: var(--ink);
+    }
+    .sample-btn:hover { border-color: var(--accent); }
+
+    .gemini-box {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .gemini-reply {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      white-space: pre-wrap;
+      display: none;
+    }
+    .gemini-reply.show { display: block; }
+    .gemini-reply.error {
+      background: var(--bad-soft);
+      border-color: #fecaca;
+      color: var(--bad);
+    }
+
+    .notice {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: #9a3412;
+      font-size: 13.5px;
+      display: none;
+    }
+    .notice.show { display: block; }
+
+    .empty-state {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 4px 0;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Đọc số ngôn ngữ kí hiệu (0–9)</h1>
+      <p id="subtitle">
+        SqueezeNet train bằng MATLAB, chạy bằng Node.js. Chỉ hiện số khi xác suất ≥ 0.50 trên 5 khung hình liên tiếp.
+      </p>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="webcam">Webcam liên tục</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="photo">Ảnh</button>
+    </div>
+
+    <!-- Tab 1: Continuous Webcam -->
+    <section class="panel active" id="panel-webcam">
+      <div class="grid">
+        <div class="card">
+          <span class="card-label">Webcam</span>
+          <div class="media-box">
+            <video id="camVideo" class="mirrored hidden" autoplay playsinline muted></video>
+            <span id="camPlaceholder">Bấm "Bật webcam" để bắt đầu nhận diện liên tục</span>
+          </div>
+          <div class="controls">
+            <button class="btn primary" id="camToggle" type="button">Bật webcam</button>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-left:auto">
+              <input type="checkbox" id="mirrorToggle" checked> Lật gương
+            </label>
+          </div>
+          <div class="notice" id="camNotice"></div>
+        </div>
+
+        <div>
+          <div class="card stabilizer-card">
+            <span class="card-label">Kết quả ổn định</span>
+            <div class="digit-readout" id="stableDigit">Số: —</div>
+            <div class="votes" id="voteStrip" aria-label="Lịch sử khung hình"></div>
+          </div>
+
+          <div class="card">
+            <span class="card-label">Khung hình hiện tại</span>
+            <div class="probs" id="liveProbs">
+              <p class="empty-state">Chưa có khung hình nào.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Single Photo -->
+    <section class="panel" id="panel-photo">
+      <div class="grid">
+        <div class="card">
+          <span class="card-label">Ảnh bàn tay</span>
+          <div class="media-box" style="background:#f1f5f9;color:var(--muted)">
+            <img id="photoPreview" class="hidden" alt="Ảnh bàn tay đã chọn">
+            <span id="photoPlaceholder">Chưa chọn ảnh</span>
+          </div>
+
+          <input type="file" id="fileInput" accept="image/*" class="hidden">
+          <div class="dropzone" id="dropzone">
+            Kéo thả ảnh vào đây hoặc bấm để chọn tệp ảnh
+          </div>
+
+          <div class="controls">
+            <button class="btn" id="chooseFileBtn" type="button">Chọn ảnh từ máy</button>
+            <button class="btn" id="snapFromCamBtn" type="button">Chụp từ webcam</button>
+          </div>
+
+          <div class="samples" id="samplesRow">
+            <span>Ảnh mẫu test:</span>
+          </div>
+          <div class="notice" id="photoNotice"></div>
+        </div>
+
+        <div class="card">
+          <span class="card-label">Dự đoán của model</span>
+          <div class="probs" id="photoProbs">
+            <p class="empty-state">Tải ảnh lên để xem 3 chữ số có xác suất cao nhất.</p>
+          </div>
+
+          <div class="gemini-box">
+            <button class="btn primary" id="geminiBtn" type="button" disabled>Hỏi Gemini (tuỳ chọn)</button>
+            <div class="gemini-reply" id="geminiOut"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <canvas id="captureCanvas" width="227" height="227" class="hidden"></canvas>
+
+  <script>
+    (() => {
+      "use strict";
+
+      let CONF_THRESHOLD = 0.5;
+      let STABLE_FRAMES = 5;
+
+      // Matches Stabilizer class in app.py
+      class Stabilizer {
+        constructor(n = STABLE_FRAMES, threshold = CONF_THRESHOLD) {
+          this.n = n;
+          this.threshold = threshold;
+          this.recent = [];
+          this.shown = null;
+        }
+        update(label, conf) {
+          this.recent.push(conf >= this.threshold ? label : null);
+          if (this.recent.length > this.n) {
+            this.recent.shift();
+          }
+          if (
+            this.recent.length === this.n &&
+            this.recent.every((v) => v === this.recent[0])
+          ) {
+            this.shown = this.recent[0]; // null clears display when hand leaves or unsure
+          }
+          return this.shown;
+        }
+        reset() {
+          this.recent = [];
+          this.shown = null;
+        }
+      }
+
+      const stabilizer = new Stabilizer();
+
+      // DOM elements
+      const subtitle = document.getElementById("subtitle");
+      const tabBtns = document.querySelectorAll(".tab-btn");
+      const panels = document.querySelectorAll(".panel");
+
+      const camVideo = document.getElementById("camVideo");
+      const camPlaceholder = document.getElementById("camPlaceholder");
+      const camToggle = document.getElementById("camToggle");
+      const mirrorToggle = document.getElementById("mirrorToggle");
+      const camNotice = document.getElementById("camNotice");
+      const stableDigitEl = document.getElementById("stableDigit");
+      const voteStripEl = document.getElementById("voteStrip");
+      const liveProbsEl = document.getElementById("liveProbs");
+
+      const photoPreview = document.getElementById("photoPreview");
+      const photoPlaceholder = document.getElementById("photoPlaceholder");
+      const fileInput = document.getElementById("fileInput");
+      const dropzone = document.getElementById("dropzone");
+      const chooseFileBtn = document.getElementById("chooseFileBtn");
+      const snapFromCamBtn = document.getElementById("snapFromCamBtn");
+      const samplesRow = document.getElementById("samplesRow");
+      const photoNotice = document.getElementById("photoNotice");
+      const photoProbsEl = document.getElementById("photoProbs");
+      const geminiBtn = document.getElementById("geminiBtn");
+      const geminiOut = document.getElementById("geminiOut");
+
+      const canvas = document.getElementById("captureCanvas");
+      const ctx = canvas.getContext("2d");
+
+      let mediaStream = null;
+      let streaming = false;
+      let streamTimer = null;
+      let currentPhotoDataUrl = null;
+
+      // Tabs
+      tabBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.dataset.tab;
+          tabBtns.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle("active", active);
+            b.setAttribute("aria-selected", String(active));
+          });
+          panels.forEach((p) => {
+            p.classList.toggle("active", p.id === `panel-${target}`);
+          });
+        });
+      });
+
+      function renderVotes() {
+        voteStripEl.innerHTML = "";
+        for (let i = 0; i < stabilizer.n; i++) {
+          const pill = document.createElement("span");
+          const val = stabilizer.recent[i];
+          if (val === undefined) {
+            pill.className = "vote-pill";
+            pill.textContent = "·";
+          } else if (val === null) {
+            pill.className = "vote-pill miss";
+            pill.textContent = "?";
+          } else {
+            pill.className = "vote-pill hit";
+            pill.textContent = val;
+          }
+          voteStripEl.appendChild(pill);
+        }
+      }
+
+      function renderTopProbs(container, probabilities, emptyText) {
+        container.innerHTML = "";
+        if (!probabilities) {
+          const p = document.createElement("p");
+          p.className = "empty-state";
+          p.textContent = emptyText;
+          container.appendChild(p);
+          return;
+        }
+        const sorted = Object.entries(probabilities)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 3);
+
+        sorted.forEach(([cls, prob], idx) => {
+          const row = document.createElement("div");
+          row.className = idx === 0 ? "prob-row top" : "prob-row";
+
+          const nameEl = document.createElement("span");
+          nameEl.className = "prob-class";
+          nameEl.textContent = cls;
+
+          const track = document.createElement("div");
+          track.className = "prob-track";
+          const fill = document.createElement("div");
+          fill.className = "prob-fill";
+          fill.style.width = `${Math.max(0, Math.min(100, prob * 100)).toFixed(1)}%`;
+          track.appendChild(fill);
+
+          const valEl = document.createElement("span");
+          valEl.className = "prob-val";
+          valEl.textContent = `${(prob * 100).toFixed(1)}%`;
+
+          row.appendChild(nameEl);
+          row.appendChild(track);
+          row.appendChild(valEl);
+          container.appendChild(row);
+        });
+      }
+
+      async function predictDataUrl(dataUrl) {
+        const res = await fetch("/api/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: dataUrl }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Lỗi dự đoán.");
+        }
+        return data;
+      }
+
+      // Continuous webcam streaming
+      function captureVideoFrame(mirror = false) {
+        const vw = camVideo.videoWidth || 227;
+        const vh = camVideo.videoHeight || 227;
+        canvas.width = vw;
+        canvas.height = vh;
+        ctx.save();
+        if (mirror) {
+          ctx.translate(vw, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(camVideo, 0, 0, vw, vh);
+        ctx.restore();
+        return canvas.toDataURL("image/jpeg", 0.85);
+      }
+
+      async function streamLoop() {
+        if (!streaming) return;
+        const startedAt = performance.now();
+        try {
+          if (camVideo.readyState >= 2) {
+            const frameUrl = captureVideoFrame(mirrorToggle.checked);
+            const data = await predictDataUrl(frameUrl);
+            if (!streaming) return;
+
+            const shown = stabilizer.update(data.label, data.confidence);
+            renderVotes();
+            renderTopProbs(liveProbsEl, data.probabilities, "Chưa có khung hình.");
+
+            if (shown !== null) {
+              stableDigitEl.className = "digit-readout stable";
+              stableDigitEl.textContent = `Số: ${shown}`;
+            } else {
+              stableDigitEl.className = "digit-readout waiting";
+              stableDigitEl.textContent = "Số: … (đang chờ ổn định)";
+            }
+          }
+        } catch (err) {
+          camNotice.textContent = err.message;
+          camNotice.classList.add("show");
+        }
+        if (streaming) {
+          const elapsed = performance.now() - startedAt;
+          const delay = Math.max(40, 200 - elapsed);
+          streamTimer = setTimeout(streamLoop, delay);
+        }
+      }
+
+      async function startWebcam() {
+        camNotice.classList.remove("show");
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          camNotice.textContent = "Trình duyệt hoặc kết nối hiện tại không hỗ trợ webcam. Bạn có thể chuyển sang tab \"Ảnh\" để thử với ảnh tải lên hoặc ảnh mẫu.";
+          camNotice.classList.add("show");
+          return false;
+        }
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+            audio: false,
+          });
+          camVideo.srcObject = mediaStream;
+          await camVideo.play();
+          camVideo.classList.remove("hidden");
+          camPlaceholder.classList.add("hidden");
+          streaming = true;
+          camToggle.textContent = "Tắt webcam";
+          stabilizer.reset();
+          renderVotes();
+          stableDigitEl.className = "digit-readout waiting";
+          stableDigitEl.textContent = "Số: … (đang chờ ổn định)";
+          streamLoop();
+          return true;
+        } catch (err) {
+          camNotice.textContent = `Không mở được webcam (${err.message || err.name}). Bạn vẫn có thể dùng tab "Ảnh" để nhận diện.`;
+          camNotice.classList.add("show");
+          return false;
+        }
+      }
+
+      function stopWebcam() {
+        streaming = false;
+        if (streamTimer) {
+          clearTimeout(streamTimer);
+          streamTimer = null;
+        }
+        if (mediaStream) {
+          mediaStream.getTracks().forEach((t) => t.stop());
+          mediaStream = null;
+        }
+        camVideo.srcObject = null;
+        camVideo.classList.add("hidden");
+        camPlaceholder.classList.remove("hidden");
+        camToggle.textContent = "Bật webcam";
+        stabilizer.reset();
+        renderVotes();
+        stableDigitEl.className = "digit-readout";
+        stableDigitEl.textContent = "Số: —";
+        renderTopProbs(liveProbsEl, null, "Chưa có khung hình nào.");
+      }
+
+      camToggle.addEventListener("click", () => {
+        if (streaming) stopWebcam();
+        else startWebcam();
+      });
+
+      mirrorToggle.addEventListener("change", () => {
+        camVideo.classList.toggle("mirrored", mirrorToggle.checked);
+      });
+
+      // Photo tab
+      async function setPhotoAndPredict(dataUrl) {
+        photoNotice.classList.remove("show");
+        geminiOut.className = "gemini-reply";
+        geminiOut.textContent = "";
+
+        currentPhotoDataUrl = dataUrl;
+        photoPreview.src = dataUrl;
+        photoPreview.classList.remove("hidden");
+        photoPlaceholder.classList.add("hidden");
+        geminiBtn.disabled = false;
+
+        try {
+          const data = await predictDataUrl(dataUrl);
+          renderTopProbs(photoProbsEl, data.probabilities, "Không có kết quả.");
+        } catch (err) {
+          photoNotice.textContent = err.message;
+          photoNotice.classList.add("show");
+          renderTopProbs(photoProbsEl, null, "Lỗi khi dự đoán ảnh.");
+        }
+      }
+
+      function handleFile(file) {
+        if (!file || !file.type.startsWith("image/")) {
+          photoNotice.textContent = "Vui lòng chọn tệp ảnh hợp lệ.";
+          photoNotice.classList.add("show");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => setPhotoAndPredict(reader.result);
+        reader.readAsDataURL(file);
+      }
+
+      chooseFileBtn.addEventListener("click", () => fileInput.click());
+      dropzone.addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", (e) => {
+        if (e.target.files?.[0]) handleFile(e.target.files[0]);
+      });
+
+      dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropzone.classList.add("drag");
+      });
+      dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag"));
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("drag");
+        if (e.dataTransfer?.files?.[0]) handleFile(e.dataTransfer.files[0]);
+      });
+
+      snapFromCamBtn.addEventListener("click", async () => {
+        photoNotice.classList.remove("show");
+        if (!streaming) {
+          const ok = await startWebcam();
+          if (!ok) {
+            photoNotice.textContent = "Không có webcam đang chạy để chụp.";
+            photoNotice.classList.add("show");
+            return;
+          }
+          await new Promise((r) => setTimeout(r, 350));
+        }
+        const frameUrl = captureVideoFrame(mirrorToggle.checked);
+        await setPhotoAndPredict(frameUrl);
+      });
+
+      geminiBtn.addEventListener("click", async () => {
+        if (!currentPhotoDataUrl) {
+          geminiOut.className = "gemini-reply show error";
+          geminiOut.textContent = "Chưa có ảnh.";
+          return;
+        }
+        geminiBtn.disabled = true;
+        geminiOut.className = "gemini-reply show";
+        geminiOut.textContent = "Đang hỏi Gemini…";
+
+        try {
+          const res = await fetch("/api/gemini", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image: currentPhotoDataUrl }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            geminiOut.className = "gemini-reply show error";
+            geminiOut.textContent = data.error || "Gemini lỗi.";
+          } else {
+            geminiOut.className = "gemini-reply show";
+            geminiOut.textContent = data.text;
+          }
+        } catch (err) {
+          geminiOut.className = "gemini-reply show error";
+          geminiOut.textContent = `Gemini lỗi: ${err.message}`;
+        } finally {
+          geminiBtn.disabled = false;
+        }
+      });
+
+      async function loadSampleAsDataUrl(url) {
+        const res = await fetch(url);
+        const blob = await res.blob();
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      // Init config & samples
+      (async () => {
+        try {
+          const cfgRes = await fetch("/api/config");
+          if (cfgRes.ok) {
+            const cfg = await cfgRes.json();
+            CONF_THRESHOLD = cfg.confThreshold;
+            STABLE_FRAMES = cfg.stableFrames;
+            stabilizer.n = STABLE_FRAMES;
+            stabilizer.threshold = CONF_THRESHOLD;
+            subtitle.textContent =
+              `SqueezeNet train bằng MATLAB, chạy bằng Node.js. Chỉ hiện số khi xác suất ≥ ${CONF_THRESHOLD.toFixed(2)} trên ${STABLE_FRAMES} khung hình liên tiếp.`;
+          }
+        } catch {}
+        renderVotes();
+
+        try {
+          const sRes = await fetch("/api/samples");
+          if (sRes.ok) {
+            const { samples } = await sRes.json();
+            if (!samples.length) {
+              samplesRow.classList.add("hidden");
+            } else {
+              samples.forEach((s) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "sample-btn";
+                btn.textContent = s.name;
+                btn.addEventListener("click", async () => {
+                  const dataUrl = await loadSampleAsDataUrl(s.url);
+                  await setPhotoAndPredict(dataUrl);
+                });
+                samplesRow.appendChild(btn);
+              });
+            }
+          }
+        } catch {
+          samplesRow.classList.add("hidden");
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>

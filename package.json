@@ -1,0 +1,19 @@
+{
+  "name": "asl-digit-squeezenet-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node --check src/squeezenet.js",
+    "lint": "node --check server.js && node --check src/squeezenet.js"
+  },
+  "dependencies": {
+    "@google/genai": "^3.6.1",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "h5wasm": "^0.10.3",
+    "sharp": "^0.35.6"
+  }
+}

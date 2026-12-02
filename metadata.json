@@ -1,0 +1,6 @@
+{
+  "name": "Đọc số ngôn ngữ kí hiệu (0–9)",
+  "description": "Nhận diện chữ số ngôn ngữ kí hiệu Mỹ (0–9) bằng SqueezeNet train từ MATLAB với ổn định khung hình webcam và hỏi ý kiến thứ hai từ Gemini.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
