@@ -1,0 +1,22 @@
+# App: ASL digit recognition (SqueezeNet trained in MATLAB, run in NumPy) + optional Gemini
+# Install: python -m pip install -r requirements.txt
+# Run:     python app.py            (see app.py for --webcam / --image)
+# Optional: GEMINI_API_KEY=<key from Google AI Studio> in env or .env (never commit it)
+
+# Model: weights read straight from matlab_model/SqueezeNet_Results/*.mat
+numpy>=1.26
+h5py>=3.10        # SqueezeNet_Backup.mat (MATLAB -v7.3 = HDF5)
+scipy>=1.11       # Class_Info.mat (MATLAB v5)
+pillow>=10.0
+
+# Continuous webcam / video capture (cv2.VideoCapture, cv2.imshow)
+opencv-python>=4.9
+
+# Web UI for the demo
+gradio>=5.0
+
+# Gemini API SDK used with Google AI Studio API keys
+google-genai>=1.0.0
+
+# Load GEMINI_API_KEY from a local .env file
+python-dotenv>=1.0
