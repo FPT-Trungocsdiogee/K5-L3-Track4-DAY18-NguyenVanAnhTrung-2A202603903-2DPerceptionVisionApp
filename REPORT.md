@@ -103,11 +103,11 @@ Model đoán "8" quá nhiều: 951 ảnh bị đoán là 8 nhưng chỉ 496 ản
 `app.py` dùng model ở `squeezenet_numpy.py`: SqueezeNet viết lại bằng NumPy, đọc trực tiếp trọng số từ `matlab_model/SqueezeNet_Results/`(Hỗ trợ bởi Claude Code)
 
 - **Webcam liên tục** (tab đầu của web app, hoặc `python app.py --webcam` với cửa sổ OpenCV): mỗi khung hình được phân loại; app **chỉ hiện chữ số khi cùng một chữ số có xác suất ≥ 0.5 trên 5 khung hình liên tiếp**, để số không chớp theo từng frame. Khi tay rời khung hoặc model không chắc trong 5 khung, app hiện "—". Ngưỡng 0.5 và N = 5 là giá trị mặc định, chưa được chọn trên val; đổi được bằng biến môi trường `CONF_THRESHOLD`, `STABLE_FRAMES`.
-- **Ảnh** (tab thứ hai): tải ảnh hoặc chụp một khung, app hiện 3 chữ số có xác suất cao nhất. Nút "Hỏi Gemini" gửi ảnh và dự đoán của model cho Gemini để có ý kiến thứ hai khi model không chắc.
+- **Ảnh** (tab thứ hai): tải ảnh hoặc chụp một khung, app hiện 3 chữ số có xác suất cao nhất. Nút "Hỏi Gemini" gửi ảnh và dự đoán của model cho Gemini để có ý kiến thứ hai khi model không chắc(sẽ được phát triển sau)
 - **Dòng lệnh:** `python app.py --image <ảnh>` in chữ số và xác suất.
 
 Demo: docs/demo/
-
+Link thử nghiệm: https://anhtrungvatvavoiday18.ai.studio
 ## 6. Thử nghiệm thêm (tuỳ chọn)
 
 ## 7. Hạn chế và bước tiếp
